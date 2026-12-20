@@ -1,8 +1,8 @@
 /* Cicavölgy – offline működés.
    Az oldalt mindig a hálózatról kéri (így a legújabb változat jön), és csak net nélkül
    vagy nagyon lassú netnél veszi elő az elmentett példányt. */
-const CACHE = 'cicavolgy-3';
-const FILES = ['./', './three-r128.min.js', './allatok-1.bin', './manifest.webmanifest', './icon-192.png'];
+const CACHE = 'cicavolgy-4';
+const FILES = ['./', './three-r128.min.js', './allatok-2.bin', './manifest.webmanifest', './icon-192.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE)
