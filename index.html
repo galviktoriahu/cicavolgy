@@ -1227,20 +1227,23 @@ boot().catch(e=>{const l=$('#loading');if(l)l.textContent='Hiba történt a bet�
 </script>
 <script>
 /* Önfrissítés: ha a szerveren újabb változat van, betölti.
-   Csak a kezdőképernyőn frissít, játék közben soha. A mentés megmarad. */
+   Játék közben nem frissít, csak a kezdőképernyőn, vagy ha legalább 10 perc szünet után térnek vissza. A mentés megmarad. */
 (()=>{
  const KEY='cicavolgy-frissitve',mine=Date.parse(document.lastModified);
  const idle=()=>(document.body.classList.contains('pre')||document.getElementById('loading'))&&document.activeElement.tagName!=='INPUT';
- async function check(){
-  if(!location.protocol.startsWith('http')||!idle())return;
+ let away=0;
+ async function check(back){
+  const can=()=>back===true||idle();
+  if(!location.protocol.startsWith('http')||!can())return;
   try{
    const r=await fetch(location.pathname,{method:'HEAD',cache:'no-store'}),h=r.headers.get('last-modified');
-   if(!r.ok||!h||!(Date.parse(h)>mine+1000)||sessionStorage.getItem(KEY)===h||!idle())return;
+   if(!r.ok||!h||!(Date.parse(h)>mine+1000)||sessionStorage.getItem(KEY)===h||!can())return;
    sessionStorage.setItem(KEY,h);location.reload();
   }catch(e){}
  }
- check();setInterval(check,300000);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+ check();setInterval(()=>check(),300000);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else check(away>0&&Date.now()-away>600000)});
+ addEventListener('pageshow',e=>{if(e.persisted)check()});
 })();
 </script>
 </body>
