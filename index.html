@@ -2,13 +2,15 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Cicavölgy</title>
 <meta name="description" content="Cicavölgy: 3D-s, low-poly felfedezős játék kisgyerekeknek, négy évszakkal. Cicákat lehet keresni és simogatni, télen korcsolyázni, tavasszal hajózni, nyáron fürdeni, ősszel kavicsot dobálni, és gőzmozdonyt vezetni. Telefonon állva és fektetve is játszható.">
 <meta name="theme-color" content="#3c2f6e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cicavölgy">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🐱%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -187,7 +189,7 @@ body.pre .ui{opacity:0;pointer-events:none}.ui{transition:opacity .5s}
 <div class="lbl">⭐ Egyéb</div>
 <div class="grid"><button class="mb" data-cmd="album">📖 Cicaalbum</button><button class="mb" data-cmd="photos">📷 Fotóalbum</button><button class="mb" data-cmd="stickers">⭐ Matricák</button><button class="mb" data-cmd="look">👧 Kinézet</button><button class="mb" id="sfxBtn" data-cmd="sfx">🔊 Hang</button><button class="mb" id="musBtn" data-cmd="music">🎵 Zene</button><button class="mb" id="mstBtn" data-cmd="mst">🐱 Dal</button></div>
 <div class="lbl">✨ Grafika</div><div class="grid" id="gfxRow"></div>
-<div class="grid" style="margin-top:16px"><button class="mb" data-cmd="new">🔄 Új játék</button></div>
+<div class="grid" style="margin-top:16px"><button class="mb" data-cmd="new">🔄 Új játék</button><button class="mb" id="instBtn" data-cmd="install">📲 Telepítés</button></div>
 </div></div>
 
 <div class="panel" id="album"><div class="card"><button class="b x" data-close aria-label="Bezár">✖</button>
@@ -209,12 +211,17 @@ body.pre .ui{opacity:0;pointer-events:none}.ui{transition:opacity .5s}
 <button class="go" id="newYes">Igen, újra!</button> <button class="go alt" data-close>Mégse</button>
 </div></div>
 
+<div class="panel" id="install"><div class="card" style="text-align:center"><button class="b x" data-close aria-label="Bezár">✖</button>
+<h2 style="padding:0 40px">Telepítés 📲</h2><div id="instTxt" style="font-size:19px;font-weight:600;line-height:1.4;margin:8px 0"></div>
+<button class="go" data-close>Rendben</button>
+</div></div>
+
 <div class="panel" id="photos"><div class="card"><button class="b x" data-close aria-label="Bezár">✖</button><h2>Fotóalbum 📷</h2><p style="margin:0 0 10px;font-weight:600">A legújabb 12 kép marad meg. A legfrissebbek az otthoni falon is ott vannak!</p><div class="grid" id="photoGrid"></div></div></div>
 <div id="flash"></div><div id="fade"></div>
 <div id="cel"><div class="ray"></div><div class="cc"><div class="t" id="celT"></div><img id="celImg" alt="" hidden><div class="e" id="celE"></div><div class="n" id="celN"></div><div class="s" id="celS"></div></div></div>
 <div class="panel" id="stickers"><div class="card"><button class="b x" data-close aria-label="Bezár">✖</button><h2 id="stkTitle">Matricáim ⭐</h2><p style="margin:0 0 10px;font-weight:600">Fedezz fel mindent a völgyben, és gyűjtsd össze az összes matricát!</p><div class="grid" id="stkGrid"></div></div></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="three-r128.min.js"></script>
 <script>
 {
 'use strict';
@@ -920,6 +927,14 @@ const seaBtns=()=>SEAS.map(([e,n],i)=>`<button class="mb ${SE===i?'sel':''}" dat
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sea]');if(!b)return;const i=+b.dataset.sea;if(i===SE){if(started)uiClose();return}
  save.season=i;persist();try{if(started){const k=!girl.driving&&!girl.inside&&!girl.sled&&!girl.water&&!girl.onIce;sessionStorage.setItem('cicavolgy-ugras',JSON.stringify(k?[girl.pos.x,girl.pos.z,girl.h]:[]))}}catch(_){}
  $('#fade').classList.add('on');setTimeout(()=>location.reload(),300)});
+/* telepítés a főképernyőre (PWA) */
+let instEv=null;const isApp=()=>navigator.standalone===true||['standalone','fullscreen'].some(m=>matchMedia(`(display-mode:${m})`).matches&&!document.fullscreenElement);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
+addEventListener('appinstalled',()=>{instEv=null;$('#instBtn').hidden=true;toast('Kész! Ott van a főképernyőn! 🎉',3,true)});
+function install(){if(instEv){const e=instEv;instEv=null;e.prompt();return}
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+ $('#instTxt').innerHTML=ios?'Nyisd meg az oldalt <b>Safariban</b>, koppints a <b>Megosztás</b> ikonra (négyzet felfelé nyíllal), majd válaszd a <b>Főképernyőhöz adás</b> lehetőséget.':'Nyisd meg az oldalt <b>Chrome-ban</b>, koppints a <b>⋮</b> menüre, majd válaszd az <b>Alkalmazás telepítése</b> vagy a <b>Hozzáadás a kezdőképernyőhöz</b> lehetőséget.';openPanel('install',true)}
+if(isApp()){$('#instBtn').hidden=true;$('#fsBtn').hidden=true}
 function setMusic(v){save.music=v;persist();applyAudio();renderMenu()}
 $('#musHud').addEventListener('click',()=>{initAudio();setMusic(!save.music);toast(save.music?'Zene bekapcsolva 🎵':'Zene kikapcsolva 🔇',1.3)});
 function renderMenu(){$('#seaRow').innerHTML=seaBtns();$('#goLake').textContent=TH.lake;$('#goSled').textContent=TH.hillN;$('#musHud').classList.toggle('off',!save.music);$('#todRow').innerHTML=TOD.map((t,i)=>`<button class="mb ${save.tod===i?'sel':''}" data-tod="${i}">${t.i} ${t.n}</button>`).join('');
@@ -929,11 +944,11 @@ $('#menu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(b.dataset.tod)setTod(+b.dataset.tod);
  else if(b.dataset.gfx){save.gfx=+b.dataset.gfx;persist();applyGfx();renderMenu()}
  else if(b.dataset.go){const k=b.dataset.go;uiClose();fadeDo(()=>travel(k))}
- else{const c=b.dataset.cmd;if(c==='album')openPanel('album',true);else if(c==='photos')openPanel('photos',true);else if(c==='stickers')openPanel('stickers',true);else if(c==='look')openPanel('look',true);else if(c==='new')openPanel('confirm',true);
+ else{const c=b.dataset.cmd;if(c==='album')openPanel('album',true);else if(c==='photos')openPanel('photos',true);else if(c==='stickers')openPanel('stickers',true);else if(c==='look')openPanel('look',true);else if(c==='new')openPanel('confirm',true);else if(c==='install')install();
   else if(c==='sfx'){save.sfx=!save.sfx;persist();applyAudio();renderMenu()}else if(c==='mst'){save.mcat=save.mcat===false;persist();renderMenu()}else if(c==='music')setMusic(!save.music)}});
 $('#newYes').addEventListener('click',()=>{save.found=[];save.gifts=[];save.acc={};save.orn=0;save.fish=0;save.santa=false;save.stk=[];persist();updCount();updGift();updFish();buildGirl();for(const G of GIFTS)G.grp.visible=true;ROOM.orn.forEach(o=>o.visible=false);ROOM.star.visible=false;for(const c of cats)placeCat(c);resetTrain();toHome();uiClose();setTimeout(showStart,450)});
 const fsBtn=$('#fsBtn');
-if(document.fullscreenEnabled&&document.documentElement.requestFullscreen){fsBtn.hidden=false;fsBtn.addEventListener('click',async()=>{try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen({navigationUI:'hide'});}else await document.exitFullscreen()}catch(e){fsBtn.hidden=true}})}
+if(document.fullscreenEnabled&&document.documentElement.requestFullscreen&&!matchMedia('(display-mode:fullscreen)').matches){fsBtn.hidden=false;fsBtn.addEventListener('click',async()=>{try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen({navigationUI:'hide'});}else await document.exitFullscreen()}catch(e){fsBtn.hidden=true}})}
 function showStart(){started=false;document.body.classList.add('pre');$('#nameIn').value=save.name;$('#hello').textContent=save.found.length?`Szia, ${save.name}! Folytatjuk a kalandot?`:'Válassz ruhát, és indulhat a kaland!';$('#goBtn').textContent=save.found.length?'Folytatás! '+SEAS[SE][0]:'Indulás! '+SEAS[SE][0];$('#seaStart').innerHTML=seaBtns();renderSw($('#swStart'));$('#start').classList.add('open')}
 $('#goBtn').addEventListener('click',()=>{initAudio();begin()});
 function begin(jump){$('#start').classList.remove('open');document.body.classList.remove('pre');started=true;cam.yaw=girl.h+PI;cam.d=30;cam.p=1.05;cam.intro=2.4;toast(`Szia, ${save.name}! Keressük meg a cicákat! 🐱`,3.2);
@@ -1399,6 +1414,7 @@ boot().catch(e=>{const l=$('#loading');if(l)l.textContent='Hiba történt a bet�
 }
 </script>
 <script>
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* Önfrissítés: ha a szerveren újabb változat van, betölti.
    Játék közben nem frissít, csak a kezdőképernyőn, vagy ha legalább 10 perc szünet után térnek vissza. A mentés megmarad. */
 (()=>{
