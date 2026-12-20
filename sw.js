@@ -1,7 +1,7 @@
 /* Cicavölgy – offline működés.
    Az oldalt mindig a hálózatról kéri (így a legújabb változat jön), és csak net nélkül
    vagy nagyon lassú netnél veszi elő az elmentett példányt. */
-const CACHE = 'cicavolgy-1';
+const CACHE = 'cicavolgy-2';
 const FILES = ['./', './three-r128.min.js', './manifest.webmanifest', './icon-192.png'];
 
 self.addEventListener('install', e => {
@@ -42,6 +42,7 @@ self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
-  if (r.mode === 'navigate') e.respondWith(page(e));
-  else if (u.pathname.endsWith('/three-r128.min.js') || u.pathname.endsWith('.png') || /^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) e.respondWith(asset(r));
+  if (r.mode === 'navigate') {
+    if (u.origin === location.origin && /\/(index\.html)?$/.test(u.pathname)) e.respondWith(page(e));
+  } else if (u.pathname.endsWith('/three-r128.min.js') || u.pathname.endsWith('.png') || /^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) e.respondWith(asset(r));
 });
